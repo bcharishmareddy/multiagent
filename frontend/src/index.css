@@ -1,0 +1,291 @@
+@import "tailwindcss";
+
+/* Enable class-based dark mode toggle in Tailwind v4 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, Cambria, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Distinctive Editorial Copper & Warm Carbon palette */
+  --color-copper-50: #fdf4ef;
+  --color-copper-100: #fae5da;
+  --color-copper-200: #f4c8b1;
+  --color-copper-300: #eca27f;
+  --color-copper-400: #e87b54;
+  --color-copper-500: #d66238;
+  --color-copper-600: #c2522c;
+  --color-copper-700: #a24020;
+  --color-copper-800: #83341c;
+  --color-copper-900: #6a2d1b;
+  --color-copper-950: #39150c;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+}
+
+/* ---------------- Custom Animations ---------------- */
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tabReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes auroraDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(28px, -18px, 0) scale(1.08);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(194, 82, 44, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(194, 82, 44, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(194, 82, 44, 0);
+  }
+}
+
+@keyframes softGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(212, 154, 69, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 18px 2px rgba(212, 154, 69, 0.32);
+  }
+}
+
+@keyframes beamFlow {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 0% 200%;
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+@keyframes textGradientShift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes barShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-text-shimmer {
+  background-size: 220% 220%;
+  animation: textGradientShift 5s ease-in-out infinite;
+}
+
+.animate-bar-shimmer {
+  background: linear-gradient(90deg, #a24020 0%, #e87b54 45%, #d49a45 55%, #a24020 100%);
+  background-size: 200% 100%;
+  animation: barShimmer 2.4s linear infinite;
+}
+
+.animate-float {
+  animation: floatGentle 3.6s ease-in-out infinite;
+}
+
+.animate-pop-in {
+  animation: popIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-bar-grow {
+  transform-origin: left center;
+  animation: barGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.btn-press {
+  transition: transform 0.14s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+.btn-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.25s ease-out both;
+}
+
+.animate-tab-in {
+  animation: tabReveal 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-aurora {
+  animation: auroraDrift 14s ease-in-out infinite;
+}
+
+.animate-aurora-slow {
+  animation: auroraDrift 20s ease-in-out infinite reverse;
+}
+
+.animate-pulse-ring {
+  animation: pulseRing 1.8s infinite;
+}
+
+.animate-soft-glow {
+  animation: softGlow 2.8s ease-in-out infinite;
+}
+
+.beam-active {
+  background: linear-gradient(180deg, transparent, #c2522c, #e87b54, transparent);
+  background-size: 100% 200%;
+  animation: beamFlow 1.6s linear infinite;
+}
+
+.delay-75 { animation-delay: 75ms; }
+.delay-150 { animation-delay: 150ms; }
+.delay-225 { animation-delay: 225ms; }
+.delay-300 { animation-delay: 300ms; }
+
+/* Primary button light sheen on hover */
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+.btn-shimmer:hover::after {
+  animation: shimmerSweep 0.75s ease forwards;
+}
+
+/* Subtle interactive elevation for cards */
+.card-lift {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.25s ease;
+}
+.card-lift:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-tab-in,
+  .animate-slide-in-right,
+  .animate-aurora,
+  .animate-aurora-slow,
+  .animate-pulse-ring,
+  .animate-soft-glow,
+  .beam-active,
+  .animate-text-shimmer,
+  .animate-bar-shimmer,
+  .animate-float,
+  .animate-pop-in,
+  .animate-bar-grow,
+  .btn-shimmer:hover::after {
+    animation: none !important;
+  }
+  .card-lift:hover {
+    transform: none;
+  }
+}
