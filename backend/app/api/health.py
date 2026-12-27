@@ -20,6 +20,14 @@ def health_check() -> dict:
         "service": "ai-research-platform",
         "sqlite": {"ok": db_ok, "detail": db_detail},
         "chromadb": {"ok": chroma_ready, "path": str(settings.chroma_path)},
+        "embeddings": {
+            "provider": settings.embedding_provider,
+            "model": (
+                settings.gemini_embedding_model
+                if settings.embedding_provider.strip().lower() == "gemini"
+                else settings.embedding_model
+            ),
+        },
         "llm": {
             "provider": "gemini",
             "model": settings.llm_model,

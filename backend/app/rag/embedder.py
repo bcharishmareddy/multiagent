@@ -1,6 +1,11 @@
 """
-Local embedding service using `sentence-transformers` (`all-MiniLM-L6-v2`)
-with persistent SQLite caching keyed by SHA-256 hash of `(model_name, text)`.
+Embedding service supporting two interchangeable providers with SQLite caching:
+
+- `local` (default on laptop): local `sentence-transformers` (`all-MiniLM-L6-v2` on CPU)
+- `gemini` (low-RAM cloud mode for Render Free 512 MB): Gemini Embedding API
+  (`gemini-embedding-001`) via the existing `google-genai` SDK — zero PyTorch needed!
+
+All vectors are cached in SQLite keyed by SHA-256 hash of `(provider:model, text)`.
 """
 
 from __future__ import annotations
@@ -15,8 +20,8 @@ from app.config import get_settings
 from app.db import db_session, utc_now_iso
 
 
-def _text_hash(model_name: str, text: str) -> str:
-    normalized = f"{model_name}\x00{' '.join(text.split())}"
+def _text_hash(cache_model_key: str, text: str) -> str:
+    normalized = f"{cache_model_key}\x00{' '.join(text.split())}"
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
@@ -28,10 +33,33 @@ def _load_sentence_transformer(model_name: str):
     return SentenceTransformer(model_name, device="cpu")
 
 
-def _default_encode(model_name: str, texts: list[str]) -> list[list[float]]:
+def _encode_local(model_name: str, texts: list[str]) -> list[list[float]]:
     model = _load_sentence_transformer(model_name)
     vectors = model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
     return [vec.tolist() for vec in vectors]
+
+
+def _encode_gemini(model_name: str, texts: list[str], batch_size: int = 32) -> list[list[float]]:
+    """Call Gemini Embedding API in small batches (keeps cloud RAM tiny)."""
+    from google import genai
+    from google.genai import types
+
+    settings = get_settings()
+    if not settings.gemini_api_key.strip():
+        raise RuntimeError("GEMINI_API_KEY is required when EMBEDDING_PROVIDER=gemini.")
+
+    client = genai.Client(
+        api_key=settings.gemini_api_key.strip(),
+        http_options=types.HttpOptions(timeout=45000),
+    )
+
+    all_vectors: list[list[float]] = []
+    for i in range(0, len(texts), batch_size):
+        batch = texts[i : i + batch_size]
+        res = client.models.embed_content(model=model_name, contents=batch)
+        for emb in res.embeddings:
+            all_vectors.append(list(emb.values))
+    return all_vectors
 
 
 def embed_texts(
@@ -44,16 +72,25 @@ def embed_texts(
     """
     Embed a list of texts, reusing cached vectors stored in SQLite whenever available.
 
-    Passing a custom `encoder` is helpful for fast unit tests without loading PyTorch.
+    Passing a custom `encoder` is helpful for fast unit tests without loading models.
     """
     if not texts:
         return []
 
-    target_model = model_name or get_settings().embedding_model
-    hashes = [_text_hash(target_model, t) for t in texts]
+    settings = get_settings()
+    provider = settings.embedding_provider.strip().lower() or "local"
+
+    if model_name:
+        target_model = model_name
+    elif provider == "gemini":
+        target_model = settings.gemini_embedding_model
+    else:
+        target_model = settings.embedding_model
+
+    cache_model_key = f"{provider}:{target_model}"
+    hashes = [_text_hash(cache_model_key, t) for t in texts]
     cached_vectors: dict[str, list[float]] = {}
 
-    # Look up existing vectors in one batched SQLite query.
     unique_hashes = list(set(hashes))
     placeholders = ",".join("?" for _ in unique_hashes)
     with db_session(db_path) as conn:
@@ -64,7 +101,6 @@ def embed_texts(
     for row in rows:
         cached_vectors[row["text_hash"]] = json.loads(row["vector_json"])
 
-    # Encode only texts missing from the cache (preserving original order).
     missing_indices: list[int] = []
     missing_texts: list[str] = []
     seen_missing: set[str] = set()
@@ -75,8 +111,13 @@ def embed_texts(
             seen_missing.add(h)
 
     if missing_texts:
-        encode_fn = encoder or (lambda batch: _default_encode(target_model, batch))
-        new_vectors = encode_fn(missing_texts)
+        if encoder is not None:
+            new_vectors = encoder(missing_texts)
+        elif provider == "gemini":
+            new_vectors = _encode_gemini(target_model, missing_texts)
+        else:
+            new_vectors = _encode_local(target_model, missing_texts)
+
         now = utc_now_iso()
         with db_session(db_path) as conn:
             for idx, vec in zip(missing_indices, new_vectors):
@@ -87,7 +128,7 @@ def embed_texts(
                     INSERT OR REPLACE INTO embedding_cache (text_hash, model_name, vector_json, created_at)
                     VALUES (?, ?, ?, ?)
                     """,
-                    (h, target_model, json.dumps(vec), now),
+                    (h, cache_model_key, json.dumps(vec), now),
                 )
 
     return [cached_vectors[h] for h in hashes]

@@ -37,8 +37,10 @@ class Settings(BaseSettings):
     ncbi_email: str = ""
     ncbi_tool: str = "ai-research-platform"
 
-    # Local embeddings and ChromaDB vector store
+    # Embeddings: "local" (all-MiniLM-L6-v2 on CPU) or "gemini" (low-RAM cloud API)
+    embedding_provider: str = "local"
     embedding_model: str = "all-MiniLM-L6-v2"
+    gemini_embedding_model: str = "gemini-embedding-001"
     chroma_persist_dir: str = "./data/chroma"
 
     # SQLite and file storage
