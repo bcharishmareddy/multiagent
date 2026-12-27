@@ -80,8 +80,8 @@ async def cached_get(
     headers: dict[str, str] | None = None,
     expect_json: bool = True,
     ttl_hours: int = 24,
-    max_retries: int = 3,
-    timeout: float = 25.0,
+    max_retries: int = 2,
+    timeout: float = 15.0,
     min_interval: float | None = None,
     use_cache: bool = True,
     db_path: Path | None = None,
@@ -137,7 +137,7 @@ async def cached_get(
                         response.raise_for_status()
                     retry_after = _parse_retry_after(response.headers.get("Retry-After"))
                     delay = retry_after if retry_after is not None else min(
-                        20.0, (2 ** (attempt + 1)) + random.uniform(0.2, 0.8)
+                        6.0, (1.5 ** (attempt + 1)) + random.uniform(0.2, 0.5)
                     )
                     await asyncio.sleep(delay)
                     continue

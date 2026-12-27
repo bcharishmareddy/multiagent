@@ -96,6 +96,15 @@ export function ProjectPage({ projectId, onBack }: ProjectPageProps) {
     return close
   }, [projectId, loadProject])
 
+  // Backup polling every 4s while running (keeps UI live even if a CDN proxy buffers SSE).
+  useEffect(() => {
+    if (state?.status !== 'running') return
+    const timer = window.setInterval(() => {
+      loadProject()
+    }, 4000)
+    return () => window.clearInterval(timer)
+  }, [state?.status, loadProject])
+
   const openPaperDrawer = async (paperId: string) => {
     setDrawerOpen(true)
     setDrawerLoading(true)

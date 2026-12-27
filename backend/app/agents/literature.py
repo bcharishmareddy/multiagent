@@ -5,6 +5,7 @@ deduplicates, ranks, and stores 10-20 real papers (preserving user PDF uploads).
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Callable
 
@@ -54,13 +55,15 @@ async def run_literature_agent(
             f"Research topic:\n{updated.topic}\n\n"
             "Generate 3 to 5 concise scholarly search queries."
         )
-        result = client.generate_structured(
+        result = await asyncio.to_thread(
+            client.generate_structured,
             prompt_text,
             SearchQueriesOutput,
             system_instruction=load_prompt("literature"),
             temperature=0.2,
         )
-        queries = [q.strip() for q in result.queries if q.strip()][:5]
+        # Keep up to 3 focused queries for snappy live runs (still yields 15+ unique papers).
+        queries = [q.strip() for q in result.queries if q.strip()][:3]
         if not queries:
             queries = [updated.topic.strip()]
         updated.search_queries = queries
