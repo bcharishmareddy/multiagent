@@ -10,8 +10,10 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-# Project root is two levels above `backend/app/config.py`.
-ROOT_DIR = Path(__file__).resolve().parents[2]
+# Project root is two levels above `backend/app/config.py` locally.
+# Inside Docker (`/app/app/config.py`), parents[2] is `/`, so fall back to `/app`.
+_candidate_root = Path(__file__).resolve().parents[2]
+ROOT_DIR = Path(__file__).resolve().parents[1] if _candidate_root == Path("/") else _candidate_root
 
 
 class Settings(BaseSettings):
