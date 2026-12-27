@@ -11,7 +11,9 @@ import type {
   ResearchState,
 } from './types'
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+// If a stale Railway URL is still set in Vercel env vars, fall back to the same-origin /api proxy.
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+const API_BASE = rawApiBase.includes('up.railway.app') ? '' : rawApiBase
 
 export function apiUrl(path: string): string {
   return `${API_BASE}${path}`
