@@ -51,8 +51,8 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
-        # Allow this project's Vercel production & preview subdomains cleanly.
-        allow_origin_regex=r"^https://portfolio-f5p6([a-z0-9-]*)?\.vercel\.app$",
+        # Allow this project's Vercel production & preview domains cleanly.
+        allow_origin_regex=r"^https://multiagent-green([a-z0-9-]*)?\.vercel\.app$",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
