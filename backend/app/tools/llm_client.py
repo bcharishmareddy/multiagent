@@ -87,10 +87,13 @@ class GeminiClient:
             from google import genai
             from google.genai import types
 
-            # Explicit 60s HTTP timeout prevents stalled API calls from hanging indefinitely.
+            # Explicit 40s timeout + disable hidden SDK retry stacking so 503/504 fail fast.
+            http_opts = {"timeout": 40000}
+            if hasattr(types, "HttpRetryOptions"):
+                http_opts["retry_options"] = types.HttpRetryOptions(attempts=1)
             self._client = genai.Client(
                 api_key=self.api_key,
-                http_options=types.HttpOptions(timeout=60000),
+                http_options=types.HttpOptions(**http_opts),
             )
         return self._client
 
@@ -101,7 +104,7 @@ class GeminiClient:
         system_instruction: str | None = None,
         schema_model: type[BaseModel] | None = None,
         temperature: float = 0.2,
-        max_rate_retries: int = 3,
+        max_rate_retries: int = 2,
     ) -> str:
         """Invoke Gemini with exponential backoff on rate limits / transient errors."""
         from google.genai import types

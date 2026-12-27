@@ -206,14 +206,22 @@ async def search_all_sources(
 
         for query in queries:
             try:
-                batch = await runner(
-                    query,
-                    max_results=per_source_limit,
-                    db_path=db_path,
-                    transport=transport,
+                batch = await asyncio.wait_for(
+                    runner(
+                        query,
+                        max_results=per_source_limit,
+                        db_path=db_path,
+                        transport=transport,
+                    ),
+                    timeout=18.0,
                 )
                 source_papers.extend(batch)
                 consecutive_errors = 0
+            except asyncio.TimeoutError:
+                consecutive_errors += 1
+                source_warnings.append(f"{source_name} timed out for query '{query}' (skipped).")
+                if consecutive_errors >= 1:
+                    break
             except Exception as exc:
                 consecutive_errors += 1
                 source_warnings.append(f"{source_name} failed for query '{query}': {exc}")
@@ -226,9 +234,15 @@ async def search_all_sources(
                     break
         return source_name, source_papers, source_warnings
 
-    # Query all 4 sources concurrently while each source keeps its own rate-limit spacing.
+    # Query all 4 sources concurrently with a hard per-source ceiling (never hangs indefinitely).
+    async def _bounded_source(source_name: str, runner: Callable):
+        try:
+            return await asyncio.wait_for(_run_source(source_name, runner), timeout=40.0)
+        except asyncio.TimeoutError:
+            return source_name, [], [f"{source_name} exceeded 40s total timeout and was skipped."]
+
     results = await asyncio.gather(
-        *(_run_source(name, runner) for name, runner in runners.items())
+        *(_bounded_source(name, runner) for name, runner in runners.items())
     )
     for source_name, source_papers, source_warnings in results:
         counts[source_name] = len(source_papers)

@@ -63,11 +63,11 @@ async def _throttle(source: str, min_interval: float) -> None:
 
 
 def _parse_retry_after(header_value: str | None) -> float | None:
-    """Parse numeric Retry-After seconds when returned by a 429 response."""
+    """Parse numeric Retry-After seconds, capped at 6s so a single API can't stall a run."""
     if not header_value:
         return None
     try:
-        return max(0.0, float(header_value.strip()))
+        return min(6.0, max(0.0, float(header_value.strip())))
     except ValueError:
         return None
 
@@ -80,8 +80,8 @@ async def cached_get(
     headers: dict[str, str] | None = None,
     expect_json: bool = True,
     ttl_hours: int = 24,
-    max_retries: int = 2,
-    timeout: float = 15.0,
+    max_retries: int = 1,
+    timeout: float = 12.0,
     min_interval: float | None = None,
     use_cache: bool = True,
     db_path: Path | None = None,

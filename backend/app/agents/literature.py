@@ -55,15 +55,30 @@ async def run_literature_agent(
             f"Research topic:\n{updated.topic}\n\n"
             "Generate 3 to 5 concise scholarly search queries."
         )
-        result = await asyncio.to_thread(
-            client.generate_structured,
-            prompt_text,
-            SearchQueriesOutput,
-            system_instruction=load_prompt("literature"),
-            temperature=0.2,
-        )
-        # Keep up to 3 focused queries for snappy live runs (still yields 15+ unique papers).
-        queries = [q.strip() for q in result.queries if q.strip()][:3]
+        try:
+            result = await asyncio.wait_for(
+                asyncio.to_thread(
+                    client.generate_structured,
+                    prompt_text,
+                    SearchQueriesOutput,
+                    system_instruction=load_prompt("literature"),
+                    temperature=0.2,
+                ),
+                timeout=28.0,
+            )
+            # Keep up to 3 focused queries for snappy live runs (still yields 15+ unique papers).
+            queries = [q.strip() for q in result.queries if q.strip()][:3]
+        except Exception as exc:
+            # Never stall Literature if Gemini query expansion temporarily times out or 503s.
+            topic_clean = updated.topic.strip()
+            queries = [
+                topic_clean,
+                f"{topic_clean} review",
+                f"{topic_clean} machine learning",
+            ]
+            updated.source_warnings.append(
+                f"Query expansion fell back to topic keywords ({type(exc).__name__})."
+            )
         if not queries:
             queries = [updated.topic.strip()]
         updated.search_queries = queries
